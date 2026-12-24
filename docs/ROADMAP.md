@@ -47,7 +47,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 ## Tahap 5: Penyajian
 
 - [x] 5.1 Simpan prediksi batch beserta versi modelnya
-- [ ] 5.2 FastAPI: `/health` dan `/prediksi/{kota}/{komoditas}`
+- [x] 5.2 FastAPI: `/health` dan `/prediksi/{kota}/{komoditas}`
 - [ ] 5.3 Image Docker dan tes integrasi API
 
 **Selesai kalau** API mengembalikan prediksi terbaru dan versi model yang dipakai.
