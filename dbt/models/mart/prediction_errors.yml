@@ -1,0 +1,10 @@
+models:
+  - name: prediction_errors
+    description: Prediksi yang harga sebenarnya sudah diketahui, beserta error model dan harga tetap.
+    data_tests:
+      - unique_together:
+          arguments:
+            columns: [source, city, commodity, date]
+    columns:
+      - name: source
+        description: "harian: prediksi nyata dari pipeline. backtest: simulasi di periode tes."

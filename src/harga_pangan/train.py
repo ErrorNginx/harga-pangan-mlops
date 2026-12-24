@@ -5,6 +5,7 @@ import logging
 import mlflow
 import mlflow.lightgbm
 import pandas as pd
+import psycopg
 
 from harga_pangan.config import CHAMPION, MODEL_NAME, Settings
 from harga_pangan.db import connect
@@ -17,6 +18,7 @@ from harga_pangan.evaluation import (
     split_by_time,
 )
 from harga_pangan.model import NUM_TREES, PARAMS, predict_price, train_model
+from harga_pangan.storage import create_tables, save_backtest
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +61,7 @@ def register_champion(df: pd.DataFrame, model_mae: float, baseline_mae: float) -
     return version
 
 
-def run_training(df: pd.DataFrame) -> str | None:
+def run_training(conn: psycopg.Connection, df: pd.DataFrame) -> str | None:
     """Catat model dan pembanding sebagai dua run. Kembalikan versi baru kalau model menang."""
     split = split_by_time(df)
 
@@ -69,7 +71,8 @@ def run_training(df: pd.DataFrame) -> str | None:
     with mlflow.start_run(run_name="lightgbm"):
         mlflow.log_params(PARAMS | {"num_trees": NUM_TREES})
         model = train_model(split.train)
-        model_mae = log_evaluation(split, predict_price(model, split.test))
+        prediction = predict_price(model, split.test)
+        model_mae = log_evaluation(split, prediction)
         mlflow.log_metric("mae_baseline", baseline_mae)
         logger.info("MAE model %.0f, harga tetap %.0f", model_mae, baseline_mae)
 
@@ -77,6 +80,7 @@ def run_training(df: pd.DataFrame) -> str | None:
             logger.warning("Model kalah dari harga tetap, jadi tidak masuk registry")
             return None
         version = register_champion(df, model_mae, baseline_mae)
+        save_backtest(conn, split.test, prediction)
     logger.info("Model %s versi %s dipakai untuk prediksi", MODEL_NAME, version)
     return version
 
@@ -86,8 +90,8 @@ def main() -> None:
     mlflow.set_tracking_uri(Settings().mlflow_tracking_uri)
     mlflow.set_experiment(EXPERIMENT)
     with connect() as conn:
-        df = load_features(conn)
-    run_training(df)
+        create_tables(conn)
+        run_training(conn, load_features(conn))
 
 
 if __name__ == "__main__":

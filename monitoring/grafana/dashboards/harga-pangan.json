@@ -1,0 +1,349 @@
+{
+  "uid": "harga-pangan",
+  "title": "Harga Pangan",
+  "tags": [
+    "harga-pangan"
+  ],
+  "timezone": "Asia/Jakarta",
+  "schemaVersion": 41,
+  "editable": false,
+  "refresh": "5m",
+  "time": {
+    "from": "now-6M",
+    "to": "now+8d"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "kota",
+        "label": "Kota",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "warehouse"
+        },
+        "query": "select distinct city from staging.stg_prices",
+        "refresh": 1,
+        "sort": 1
+      },
+      {
+        "name": "komoditas",
+        "label": "Komoditas",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "warehouse"
+        },
+        "query": "select distinct commodity from staging.stg_prices",
+        "refresh": 1,
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Hari kerja tanpa data baru",
+      "type": "stat",
+      "description": "Jumlah hari kerja sejak harga terakhir. Merah mulai 3 hari.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "warehouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "warehouse"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select p.city, count(c.date) as terlambat\nfrom (select city, max(date) as last_date from staging.stg_prices group by city) as p\nleft join mart.calendar as c on c.date > p.last_date\n  and c.date <= (now() at time zone 'Asia/Jakarta')::date and c.is_workday\ngroup by p.city order by p.city"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 2
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "values": true,
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^terlambat$/"
+        },
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 2,
+      "title": "Prediksi terbaru",
+      "type": "table",
+      "description": "",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "warehouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "warehouse"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select distinct on (city, commodity) city as \"Kota\", commodity as \"Komoditas\",\n  to_char(date, 'YYYY-MM-DD') as \"Dibuat dari\", price as \"Harga\", to_char(target_date, 'YYYY-MM-DD') as \"Untuk tanggal\",\n  predicted_price as \"Prediksi\", predicted_price::float / price - 1 as \"Perubahan\", model_version as \"Versi model\"\nfrom predictions.daily order by city, commodity, date desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(Harga|Prediksi)$"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "prefix:Rp "
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Perubahan"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {}
+    },
+    {
+      "id": 3,
+      "title": "MAE backtest 365 hari",
+      "type": "stat",
+      "description": "Semua kota dan komoditas, di periode tes. Bukan hasil pemakaian nyata.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "warehouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "warehouse"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "select avg(model_error) as \"Model\", avg(baseline_error) as \"Harga tetap\"\nfrom mart.prediction_errors where source = 'backtest'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "prefix:Rp ",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Harga dan prediksi: $kota, $komoditas",
+      "type": "timeseries",
+      "description": "Prediksi digambar pada tanggal yang ditebak, bukan tanggal dibuat.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "warehouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "warehouse"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "select date::timestamptz as time, price as \"Harga\", null::int as \"Prediksi harian\", null::int as \"Prediksi backtest\"\nfrom staging.stg_prices where city = '$kota' and commodity = '$komoditas' and $__timeFilter(date::timestamptz)\nunion all\nselect target_date::timestamptz, null, predicted_price, null from predictions.daily where city = '$kota' and commodity = '$komoditas' and $__timeFilter(target_date::timestamptz)\nunion all\nselect target_date::timestamptz, null, null, predicted_price from predictions.backtest where city = '$kota' and commodity = '$komoditas' and $__timeFilter(target_date::timestamptz)\norder by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "prefix:Rp ",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "showPoints": "auto",
+            "spanNulls": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 5,
+      "title": "Error prediksi harian per minggu",
+      "type": "timeseries",
+      "description": "Prediksi nyata dari pipeline. Baru terisi 7 hari setelah prediksi pertama.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "warehouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "warehouse"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "select date_trunc('week', target_date)::timestamptz as time,\n  avg(model_error) as \"Model\", avg(baseline_error) as \"Harga tetap\"\nfrom mart.prediction_errors\nwhere source = 'harian' and city = '$kota' and commodity = '$komoditas' and $__timeFilter(target_date::timestamptz)\ngroup by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "prefix:Rp ",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "showPoints": "auto",
+            "spanNulls": true
+          },
+          "noValue": "Belum ada prediksi yang bisa dinilai",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 6,
+      "title": "Error backtest per minggu",
+      "type": "timeseries",
+      "description": "Simulasi di periode tes.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "warehouse"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "warehouse"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "select date_trunc('week', target_date)::timestamptz as time,\n  avg(model_error) as \"Model\", avg(baseline_error) as \"Harga tetap\"\nfrom mart.prediction_errors\nwhere source = 'backtest' and city = '$kota' and commodity = '$komoditas' and $__timeFilter(target_date::timestamptz)\ngroup by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "prefix:Rp ",
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "showPoints": "auto",
+            "spanNulls": true
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}

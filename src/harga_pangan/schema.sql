@@ -38,3 +38,14 @@ CREATE TABLE IF NOT EXISTS predictions.daily (
     predicted_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (city, commodity, date)
 );
+
+-- Prediksi model evaluasi di periode tes. Diganti seluruhnya setiap kali latihan.
+CREATE TABLE IF NOT EXISTS predictions.backtest (
+    city text NOT NULL,
+    commodity text NOT NULL,
+    date date NOT NULL,
+    target_date date NOT NULL,
+    price integer NOT NULL,
+    predicted_price integer NOT NULL,
+    PRIMARY KEY (city, commodity, date)
+);
