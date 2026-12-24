@@ -1,0 +1,12 @@
+name: harga_pangan
+version: "1.0"
+profile: harga_pangan
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  harga_pangan:
+    staging:
+      +schema: staging
+      +materialized: view

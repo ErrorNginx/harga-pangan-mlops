@@ -1,0 +1,5 @@
+sources:
+  - name: raw
+    description: Data dari PIHPS, diisi oleh harga_pangan.ingest.
+    tables:
+      - name: prices
