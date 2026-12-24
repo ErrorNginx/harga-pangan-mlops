@@ -6,7 +6,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 
 - [x] Struktur repo, Docker Compose, linter, dan tes
 - [x] `make up` dan semua tes lolos di komputer sendiri
-- [ ] CI hijau di GitHub
+- [x] CI hijau di GitHub
 
 ## Tahap 1: Ambil data
 
