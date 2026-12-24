@@ -48,7 +48,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 
 - [x] 5.1 Simpan prediksi batch beserta versi modelnya
 - [x] 5.2 FastAPI: `/health` dan `/prediksi/{kota}/{komoditas}`
-- [ ] 5.3 Image Docker dan tes integrasi API
+- [x] 5.3 Image Docker dan tes integrasi API
 
 **Selesai kalau** API mengembalikan prediksi terbaru dan versi model yang dipakai.
 

@@ -2,7 +2,7 @@
 
 Prediksi harga cabai merah dan cabai rawit **7 hari ke depan per kota** di Indonesia, dari pengambilan data harian sampai pemantauan model.
 
-> Status: **Tahap 4 (orkestrasi)**. DAG harian sudah jalan, penyajian dan monitoring belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: **Tahap 5 (penyajian)**. Pipeline harian dan API sudah jalan, monitoring belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Masalah
 
@@ -71,6 +71,7 @@ make latih             # latih model, hasilnya ada di MLflow
 |---|---|---|
 | Airflow | http://localhost:58080 | tanpa login |
 | MLflow | http://localhost:55000 | tanpa login |
+| API | http://localhost:58000/docs | tanpa login |
 | Grafana | http://localhost:53000 | `admin` dan kata sandi di `.env` |
 | PostgreSQL | `localhost:55432` | dari `.env` |
 
