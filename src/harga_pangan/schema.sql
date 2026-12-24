@@ -1,0 +1,25 @@
+-- Aman dijalankan berulang kali.
+CREATE SCHEMA IF NOT EXISTS raw;
+
+-- Respons asli, supaya data bisa diolah ulang tanpa memanggil situs BI lagi.
+CREATE TABLE IF NOT EXISTS raw.pihps_responses (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    city text NOT NULL,
+    start_date date NOT NULL,
+    end_date date NOT NULL,
+    payload jsonb NOT NULL,
+    fetched_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Respons yang isinya sama persis tidak disimpan dua kali.
+CREATE UNIQUE INDEX IF NOT EXISTS pihps_responses_unique
+    ON raw.pihps_responses (city, start_date, end_date, md5(payload::text));
+
+CREATE TABLE IF NOT EXISTS raw.prices (
+    city text NOT NULL,
+    commodity text NOT NULL,
+    date date NOT NULL,
+    price integer NOT NULL,
+    fetched_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (city, commodity, date)
+);
