@@ -60,11 +60,12 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 
 **Selesai kalau** data rusak yang sengaja dimasukkan memicu peringatan.
 
-## Tahap 7: Cloud dan etalase
+## Tahap 7: Etalase
 
-- [ ] 7.1 Pilih layanan Azure dan hitung perkiraan biaya **sebelum** membuat apa pun
-- [ ] 7.2 Terraform dan deployment otomatis
-- [ ] 7.3 README akhir, demo, dan cerita keputusan teknis
-- [ ] 7.4 Pastikan tidak ada data mentah atau rahasia di riwayat Git, lalu jadikan repo publik
+Proyek ini sengaja hanya jalan lokal dengan Docker, tanpa layanan cloud.
+
+- [ ] 7.1 Uji README dari clone baru: proyek menyala tanpa langkah yang tidak tertulis
+- [ ] 7.2 README akhir, demo, dan cerita keputusan teknis
+- [ ] 7.3 Pastikan tidak ada data mentah atau rahasia di riwayat Git
 
 **Selesai kalau** orang lain bisa menjalankan proyek hanya dari README.

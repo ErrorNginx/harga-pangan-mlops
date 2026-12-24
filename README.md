@@ -2,7 +2,7 @@
 
 Prediksi harga cabai merah dan cabai rawit **7 hari ke depan per kota** di Indonesia, dari pengambilan data harian sampai pemantauan model.
 
-> Status: **Tahap 6 (monitoring)**. Pipeline harian, API, dan pemantauan sudah jalan di komputer sendiri. Belum ada deployment ke cloud. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: **Tahap 6 (monitoring)**. Pipeline harian, API, dan pemantauan jalan di komputer sendiri dengan Docker. Proyek ini sengaja tidak memakai layanan cloud. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Masalah
 
