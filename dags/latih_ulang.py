@@ -6,6 +6,8 @@ import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG
 
+from notifikasi import notify_failure
+
 with DAG(
     dag_id="latih_ulang",
     # Tanggal 1 pagi, jauh dari jadwal DAG harian.
@@ -14,6 +16,7 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     is_paused_upon_creation=False,
+    on_failure_callback=notify_failure,
     default_args={"retries": 1, "retry_delay": timedelta(minutes=10)},
     tags=["harga-pangan"],
 ):
