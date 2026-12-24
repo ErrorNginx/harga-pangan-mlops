@@ -2,7 +2,7 @@
 
 Prediksi harga cabai merah dan cabai rawit **7 hari ke depan per kota** di Indonesia, dari pengambilan data harian sampai pemantauan model.
 
-> Status: **Tahap 6 (monitoring)**. Pipeline harian, API, dan pemantauan jalan di komputer sendiri dengan Docker. Proyek ini sengaja tidak memakai layanan cloud. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
+> Pipeline harian, API, dan pemantauan jalan di komputer sendiri dengan Docker. Proyek ini sengaja tidak memakai layanan cloud. Yang belum terbukti: pengiriman pesan Telegram dan lima hari kerja sukses berturut-turut. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Masalah
 
@@ -24,6 +24,27 @@ flowchart LR
 ```
 
 Airflow menjalankan alurnya setiap hari kerja pukul 15.00 WIB, dan melatih ulang model setiap tanggal 1.
+
+## Contoh keluaran
+
+Prediksi terbaru dari API:
+
+```bash
+curl http://localhost:58000/prediksi/bandung/cabai-merah
+```
+
+```json
+{
+  "city": "Bandung",
+  "commodity": "Cabai Merah",
+  "date": "2026-12-23",
+  "price": 103750,
+  "target_date": "2026-12-30",
+  "predicted_price": 111577,
+  "model_version": "1",
+  "predicted_at": "2026-12-24T22:31:41.226175Z"
+}
+```
 
 ## Hasil
 
@@ -65,21 +86,39 @@ DAG yang gagal mengirim pesan Telegram kalau tokennya diisi. Batas 1,15 dipilih 
 
 Dasbor Grafana menampilkan kesegaran data, prediksi, dan error. Laporan pergeseran data mingguan dari Evidently ada di MLflow, eksperimen `pemantauan`.
 
+## Keputusan teknis
+
+| Keputusan | Alasan | Alternatif dan kekurangannya |
+|---|---|---|
+| Model menebak perubahan relatif harga, bukan harganya | Satu model cukup untuk semua kota, dan tebakan 0 sama dengan "harga tetap" | Satu model per kota: data latih tiap model jauh lebih sedikit |
+| Tes memakai 365 hari terakhir | Meniru pemakaian nyata dan mencakup satu tahun penuh termasuk Lebaran | Pembagian acak: harga masa depan bocor ke data latih |
+| Data latih dibatasi lewat tanggal target | Target 7 hari terakhir sudah masuk periode tes | Dibatasi lewat tanggal prediksi: ada kebocoran kecil |
+| Model baru dipakai hanya kalau mengalahkan "harga tetap" | Model yang lebih buruk daripada tebakan sederhana tidak berguna | Selalu memakai model terbaru: penurunan mutu tidak tertahan |
+| Prediksi dihitung sekali sehari, API hanya membaca tabel | Harga terbit sekali sehari | Menghitung di setiap permintaan: lebih rumit tanpa hasil yang lebih baru |
+| Respons asli BI disimpan | Data bisa diolah ulang tanpa memanggil situs BI lagi | Hanya menyimpan hasil olahan: kesalahan parser berarti mengambil ulang |
+| Jalan di satu komputer dengan Docker | Data kecil dan jadwalnya sekali sehari | Cloud: tetap jalan saat komputer mati, tetapi berbiaya |
+
 ## Menjalankan di komputer sendiri
 
 Kebutuhan: Linux, Docker dengan Compose, Git, `make`, dan [uv](https://docs.astral.sh/uv/). uv mengunduh Python 3.12 sendiri kalau belum ada.
 
 ```bash
+git clone https://github.com/ErrorNginx/harga-pangan-mlops.git
+cd harga-pangan-mlops
 make setup             # pasang paket dan buat .env
 # ganti kata sandi di .env, huruf dan angka saja
 make up                # nyalakan semua layanan
 make test
 make test-integration
 make backfill          # ambil data dari 2017, sekitar 4 menit
-make harian            # ambil ulang 7 hari terakhir
 make dbt               # bangun tabel fitur dan jalankan tes kualitas data
 make latih             # latih model, hasilnya ada di MLflow
+make prediksi          # isi prediksi untuk API dan Grafana
 ```
+
+Setelah itu Airflow mengurus data dan prediksi setiap hari kerja. `make harian` mengambil ulang 7 hari terakhir secara manual.
+
+DAG `harian` langsung mencoba jalan begitu Airflow menyala. Selama `make backfill` belum selesai, task `ambil_data` gagal dengan pesan "Belum ada data", lalu dicoba lagi 10 menit kemudian. Kalau akhirnya tetap merah, jalankan ulang DAG itu dari Airflow.
 
 | Layanan | Alamat | Login |
 |---|---|---|
@@ -90,6 +129,8 @@ make latih             # latih model, hasilnya ada di MLflow
 | PostgreSQL | `localhost:55432` | dari `.env` |
 
 Semua port hanya bisa dibuka dari komputer itu sendiri. `make down` mematikan layanan tanpa menghapus data.
+
+Kalau `make up` gagal dengan pesan `address already in use`, port itu sedang dipakai program lain. Coba lagi, atau ganti port-nya di `.env`. Kalau `MLFLOW_PORT` diganti, sesuaikan juga `MLFLOW_TRACKING_URI`.
 
 Kata sandi PostgreSQL di `.env` hanya dibaca saat database pertama kali dibuat. Mengubahnya setelah itu tidak mengubah kata sandi di database.
 
