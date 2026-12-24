@@ -2,7 +2,7 @@
 
 Prediksi harga cabai merah dan cabai rawit **7 hari ke depan per kota** di Indonesia, dari pengambilan data harian sampai pemantauan model.
 
-> Status: **Tahap 1 (ambil data) selesai**. Model belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: **Tahap 2 (olah data) selesai**. Model belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Masalah
 
@@ -37,6 +37,7 @@ make test
 make test-integration
 make backfill          # ambil data dari 2017, sekitar 4 menit
 make harian            # ambil ulang 7 hari terakhir
+make dbt               # bangun tabel fitur dan jalankan tes kualitas data
 ```
 
 | Layanan | Alamat | Login |
