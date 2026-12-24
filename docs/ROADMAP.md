@@ -21,7 +21,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 
 - [x] 2.1 Proyek dbt dengan model staging dan tes `not_null`, `unique`, serta batas harga wajar
 - [x] 2.2 Kalender hari kerja dan hari libur nasional, termasuk Ramadan dan Lebaran
-- [ ] 2.3 Mart fitur: lag, rata-rata bergerak, perubahan harga, dan target 7 hari ke depan
+- [x] 2.3 Mart fitur: lag, rata-rata bergerak, perubahan harga, dan target 7 hari kalender ke depan
 - [ ] 2.4 Tes yang membuktikan fitur tidak memakai data masa depan
 
 **Selesai kalau** `dbt build` lolos dari database kosong yang sudah di-backfill.

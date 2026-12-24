@@ -1,0 +1,23 @@
+models:
+  - name: features
+    description: Fitur dan target 7 hari kalender ke depan. Dipakai untuk latihan dan prediksi.
+    data_tests:
+      - unique_together:
+          arguments:
+            columns: [city, commodity, date]
+    columns:
+      - name: date
+        description: Tanggal prediksi. Fitur hanya memakai data sampai tanggal ini.
+        data_tests: [not_null]
+      - name: price
+        data_tests: [not_null]
+      - name: target_price
+        description: Harga pada target_date. Kosong kalau belum terjadi atau hari itu tidak ada harga.
+      - name: target_days_to_lebaran
+        data_tests: [not_null]
+      - name: workdays_until_target
+        data_tests:
+          - between:
+              arguments:
+                min_value: 0
+                max_value: 5
