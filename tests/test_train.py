@@ -16,9 +16,11 @@ def training(monkeypatch):
     monkeypatch.setattr(train, "log_evaluation", lambda split, prediction: maes.pop(0))
     monkeypatch.setattr(train, "register_champion", lambda *args: registered.append(args) or "1")
 
+    monkeypatch.setattr(train, "save_backtest", lambda *args: None)
+
     def run(baseline_mae, model_mae):
         maes.extend([baseline_mae, model_mae])
-        return train.run_training(df), len(registered)
+        return train.run_training(None, df), len(registered)
 
     return run
 

@@ -4,6 +4,7 @@ from datetime import date
 from importlib.resources import files
 from typing import Any
 
+import pandas as pd
 import psycopg
 from psycopg.types.json import Jsonb
 
@@ -44,3 +45,28 @@ def save_response(
             [(row.city, row.commodity, row.date, row.price) for row in rows],
         )
     return len(rows)
+
+
+def save_backtest(conn: psycopg.Connection, df: pd.DataFrame, predicted: pd.Series) -> None:
+    """Ganti isi predictions.backtest dengan prediksi terbaru di periode tes."""
+    rows = [
+        (
+            row.city,
+            row.commodity,
+            row.date.date(),
+            row.target_date.date(),
+            int(row.price),
+            round(value),
+        )
+        for row, value in zip(df.itertuples(), predicted, strict=True)
+    ]
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute("DELETE FROM predictions.backtest")
+        cur.executemany(
+            """
+            INSERT INTO predictions.backtest
+                (city, commodity, date, target_date, price, predicted_price)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            rows,
+        )

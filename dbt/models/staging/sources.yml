@@ -3,3 +3,9 @@ sources:
     description: Data dari PIHPS, diisi oleh harga_pangan.ingest.
     tables:
       - name: prices
+
+  - name: predictions
+    description: Prediksi harian dan backtest, diisi oleh harga_pangan.predict dan harga_pangan.train.
+    tables:
+      - name: daily
+      - name: backtest
