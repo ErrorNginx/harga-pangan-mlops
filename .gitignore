@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+data/
+mlruns/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+.claude/settings.local.json
+*.tfstate*
+.terraform/

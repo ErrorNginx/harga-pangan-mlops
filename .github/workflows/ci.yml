@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pasang uv
+        run: pipx install uv
+      - run: uv sync --locked
+      - run: make lint
+      - run: make test
+      - name: Nyalakan PostgreSQL
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait postgres
+      - run: make test-integration
