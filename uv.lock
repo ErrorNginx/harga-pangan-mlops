@@ -520,12 +520,14 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "dbt-postgres" },
+    { name = "fastapi" },
     { name = "httpx" },
     { name = "lightgbm" },
     { name = "mlflow-skinny" },
     { name = "pandas" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
+    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
@@ -539,12 +541,14 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "dbt-postgres", specifier = ">=1.11.0" },
+    { name = "fastapi", specifier = ">=0.168.4" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "mlflow-skinny", specifier = "==3.19.0" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3" },
     { name = "pydantic-settings", specifier = ">=2.16" },
+    { name = "uvicorn", specifier = ">=0.58.0" },
 ]
 
 [package.metadata.requires-dev]
