@@ -55,7 +55,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 ## Tahap 6: Monitoring
 
 - [x] 6.1 Dasbor Grafana: kesegaran data, harga, prediksi, dan error sebenarnya
-- [ ] 6.2 Laporan pergeseran data dengan Evidently
+- [x] 6.2 Laporan pergeseran data dengan Evidently
 - [ ] 6.3 Peringatan, lalu latih ulang saat error melewati batas
 
 **Selesai kalau** data rusak yang sengaja dimasukkan memicu peringatan.

@@ -6,11 +6,13 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "dbt-postgres>=1.11.0",
+    "evidently>=0.7.23",
     "fastapi>=0.168.4",
     "httpx>=0.29.0",
     "lightgbm>=4.7.0",
     "mlflow-skinny==3.19.0",
-    "pandas>=3.1.2",
+    # Evidently 0.7 belum mendukung pandas 3.
+    "pandas>=2.3,<3",
     "psycopg[binary]>=3.3",
     "pydantic-settings>=2.16",
     "uvicorn>=0.58.0",
