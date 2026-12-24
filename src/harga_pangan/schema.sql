@@ -49,3 +49,15 @@ CREATE TABLE IF NOT EXISTS predictions.backtest (
     predicted_price integer NOT NULL,
     PRIMARY KEY (city, commodity, date)
 );
+
+CREATE SCHEMA IF NOT EXISTS monitoring;
+
+-- Riwayat pemeriksaan harian. value kosong berarti datanya belum cukup untuk dinilai.
+CREATE TABLE IF NOT EXISTS monitoring.checks (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    checked_at timestamptz NOT NULL DEFAULT now(),
+    name text NOT NULL,
+    value double precision,
+    threshold double precision NOT NULL,
+    is_ok boolean NOT NULL
+);

@@ -1,9 +1,10 @@
-"""Pipeline harian: ambil data, olah dengan dbt, lalu prediksi."""
+"""Pipeline harian: ambil data, olah dengan dbt, prediksi, lalu pantau."""
 
 from datetime import timedelta
 
 import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
+from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
 from airflow.sdk import DAG
 
 from notifikasi import notify_failure
@@ -37,4 +38,23 @@ with DAG(
         task_id="prediksi",
         bash_command=f"{PYTHON} -m harga_pangan.predict",
     )
-    fetch >> transform >> predict
+    check = BashOperator(
+        task_id="periksa",
+        bash_command=f"{PYTHON} -m harga_pangan.monitor periksa",
+    )
+    # Sengaja gagal kalau ada yang melewati batas, supaya run ini merah dan pesan terkirim.
+    alert = BashOperator(
+        task_id="peringatan",
+        bash_command=f"{PYTHON} -m harga_pangan.monitor peringatan",
+        retries=0,
+    )
+    # Kode 99 berarti dilewati, jadi latih ulang hanya dipicu saat error melewati batas.
+    needs_retraining = BashOperator(
+        task_id="perlu_latih",
+        bash_command=f"{PYTHON} -m harga_pangan.monitor perlu-latih",
+        skip_on_exit_code=99,
+    )
+    retrain = TriggerDagRunOperator(task_id="picu_latih_ulang", trigger_dag_id="latih_ulang")
+
+    fetch >> transform >> predict >> check >> [alert, needs_retraining]
+    needs_retraining >> retrain
