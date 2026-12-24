@@ -38,3 +38,7 @@ CITIES = (
 
 # Kode kategori PIHPS.
 COMMODITIES = {"cat_7": "Cabai Merah", "cat_8": "Cabai Rawit"}
+
+# Nama model di registry MLflow, dan alias versi yang dipakai untuk prediksi.
+MODEL_NAME = "harga-cabai"
+CHAMPION = "champion"
