@@ -2,7 +2,7 @@
 
 Prediksi harga cabai merah dan cabai rawit **7 hari ke depan per kota** di Indonesia, dari pengambilan data harian sampai pemantauan model.
 
-> Status: **Tahap 2 (olah data) selesai**. Model belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: **Tahap 3 (model) selesai**. Orkestrasi belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Masalah
 
@@ -25,6 +25,32 @@ flowchart LR
 
 Airflow menjalankan alurnya setiap hari kerja.
 
+## Hasil
+
+Rata-rata kesalahan (MAE) dalam rupiah per kg, untuk prediksi 7 hari ke depan yang dibuat antara 24 Desember 2025 dan 16 Desember 2026. Data ini tidak dipakai saat melatih atau memilih konfigurasi model. Sumbernya run MLflow pada 24 Desember 2026.
+
+| Kota | Komoditas | Harga tetap | LightGBM | Selisih |
+|---|---|---:|---:|---:|
+| Bandung | Cabai Merah | 4.620 | 3.698 | −20,0% |
+| Bandung | Cabai Rawit | 4.113 | 3.779 | −8,1% |
+| Jakarta Pusat | Cabai Merah | 4.666 | 3.726 | −20,1% |
+| Jakarta Pusat | Cabai Rawit | 4.262 | 4.195 | −1,6% |
+| Medan | Cabai Merah | 5.845 | 5.842 | −0,1% |
+| Medan | Cabai Rawit | 4.719 | 4.614 | −2,2% |
+| Semarang | Cabai Merah | 4.411 | 4.036 | −8,5% |
+| Semarang | Cabai Rawit | 4.646 | 4.453 | −4,2% |
+| Surabaya | Cabai Merah | 4.706 | 4.183 | −11,1% |
+| Surabaya | Cabai Rawit | 5.367 | 5.200 | −3,1% |
+| **Semua** | | **4.738** | **4.377** | **−7,6%** |
+
+Cara membacanya:
+
+- Model paling membantu untuk cabai merah di Jakarta Pusat dan Bandung.
+- **Di Medan model praktis seri dengan tebakan sederhana.** Untuk cabai rawit di Jakarta Pusat dan Surabaya keunggulannya juga tipis.
+- Kesalahan Rp4.377 masih besar untuk keputusan belanja harian. Lonjakan harga mendadak tetap sulit ditebak.
+- Hasil ini berasal dari satu periode tes, jadi keunggulan yang kecil bisa saja kebetulan.
+- Tes memakai harga setelah revisi BI. Pada pemakaian nyata, harga terbaru mungkin belum direvisi.
+
 ## Menjalankan di komputer sendiri
 
 Kebutuhan: Linux, Docker dengan Compose, Git, `make`, dan [uv](https://docs.astral.sh/uv/). uv mengunduh Python 3.12 sendiri kalau belum ada.
@@ -38,6 +64,7 @@ make test-integration
 make backfill          # ambil data dari 2017, sekitar 4 menit
 make harian            # ambil ulang 7 hari terakhir
 make dbt               # bangun tabel fitur dan jalankan tes kualitas data
+make latih             # latih model, hasilnya ada di MLflow
 ```
 
 | Layanan | Alamat | Login |
