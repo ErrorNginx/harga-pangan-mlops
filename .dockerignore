@@ -1,0 +1,10 @@
+# Hanya yang dibutuhkan image. .env dan data mentah tidak boleh ikut.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!dbt
+dbt/target
+dbt/logs
+**/__pycache__
