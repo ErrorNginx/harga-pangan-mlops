@@ -2,7 +2,7 @@
 
 Prediksi harga cabai merah dan cabai rawit **7 hari ke depan per kota** di Indonesia, dari pengambilan data harian sampai pemantauan model.
 
-> Status: **Tahap 3 (model) selesai**. Orkestrasi belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: **Tahap 4 (orkestrasi)**. DAG harian sudah jalan, penyajian dan monitoring belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Masalah
 
@@ -23,7 +23,7 @@ flowchart LR
   H -- error naik --> D
 ```
 
-Airflow menjalankan alurnya setiap hari kerja.
+Airflow menjalankan alurnya setiap hari kerja pukul 15.00 WIB, dan melatih ulang model setiap tanggal 1.
 
 ## Hasil
 
@@ -77,6 +77,10 @@ make latih             # latih model, hasilnya ada di MLflow
 Semua port hanya bisa dibuka dari komputer itu sendiri. `make down` mematikan layanan tanpa menghapus data.
 
 Kata sandi PostgreSQL di `.env` hanya dibaca saat database pertama kali dibuat. Mengubahnya setelah itu tidak mengubah kata sandi di database.
+
+Kalau DAG tidak muncul di Airflow setelah pindah branch Git, jalankan `docker compose restart airflow`. Git bisa mengganti folder `dags/`, sehingga container masih melihat folder yang lama.
+
+Untuk menerima pemberitahuan Telegram saat DAG gagal, isi `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` di `.env`, lalu jalankan `make up` lagi.
 
 ## Sumber data
 

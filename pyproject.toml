@@ -31,6 +31,7 @@ packages = ["src/harga_pangan"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["dags"]
 markers = ["integration: butuh PostgreSQL yang menyala (make up)"]
 
 [tool.ruff]

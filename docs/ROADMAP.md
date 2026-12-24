@@ -40,7 +40,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 - [x] 4.1 Image Airflow yang memuat kode proyek
 - [x] 4.2 DAG harian: ambil data, dbt, prediksi
 - [x] 4.3 DAG latih ulang berkala
-- [ ] 4.4 Pemberitahuan saat DAG gagal, misalnya lewat bot Telegram
+- [ ] 4.4 Pemberitahuan saat DAG gagal lewat bot Telegram. Kode dan callback sudah diuji; tinggal mengisi token di `.env` dan memastikan pesannya sampai.
 
 **Selesai kalau** DAG harian sukses 5 hari kerja berturut-turut.
 

@@ -6,6 +6,8 @@ import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG
 
+from notifikasi import notify_failure
+
 PROJECT = "/opt/harga-pangan"
 PYTHON = f"{PROJECT}/.venv/bin/python"
 DBT = f"{PROJECT}/.venv/bin/dbt"
@@ -19,6 +21,7 @@ with DAG(
     catchup=False,
     max_active_runs=1,
     is_paused_upon_creation=False,
+    on_failure_callback=notify_failure,
     default_args={"retries": 2, "retry_delay": timedelta(minutes=10)},
     tags=["harga-pangan"],
 ):
