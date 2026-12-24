@@ -13,6 +13,11 @@ def make_item(**overrides):
     return {"no": "I", "name": "Cabai Merah", "level": 1, "03/12/2026": "10,000"} | overrides
 
 
+def make_payload(*items):
+    """Respons lengkap: Cabai Rawit tanpa harga ditambahkan supaya kedua komoditas ada."""
+    return {"data": [*items, make_item(name="Cabai Rawit", **{"03/12/2026": "-"})]}
+
+
 def test_tanggal_kolom_menjadi_baris():
     payload = {
         "data": [
@@ -30,21 +35,21 @@ def test_tanggal_kolom_menjadi_baris():
 
 
 def test_tanda_strip_tidak_menghasilkan_baris():
-    payload = {"data": [make_item(**{"04/12/2026": "-"})]}
+    payload = make_payload(make_item(**{"04/12/2026": "-"}))
 
     assert [row.date for row in parse_prices(payload, BANDUNG)] == [date(2026, 12, 3)]
 
 
 def test_spasi_di_nama_komoditas_dibuang():
-    rows = parse_prices({"data": [make_item(name="Cabai Merah ")]}, BANDUNG)
+    rows = parse_prices(make_payload(make_item(name="Cabai Merah ")), BANDUNG)
 
     assert rows[0].commodity == "Cabai Merah"
 
 
 def test_level_2_dilewati():
-    payload = {"data": [make_item(name="Cabai Merah Keriting ", level=2)]}
+    payload = make_payload(make_item(), make_item(name="Cabai Merah Keriting ", level=2))
 
-    assert parse_prices(payload, BANDUNG) == []
+    assert [row.commodity for row in parse_prices(payload, BANDUNG)] == ["Cabai Merah"]
 
 
 @pytest.mark.parametrize(
@@ -62,14 +67,16 @@ def test_format_harga_asing_ditolak(text):
 
 
 @pytest.mark.parametrize(
-    "payload",
+    ("payload", "message"),
     [
-        {"error": "x"},
-        {"data": [make_item(name="Bawang Merah")]},
-        {"data": [make_item(**{"2026-12-04": "10,000"})]},
+        ({"error": "x"}, "kunci 'data'"),
+        (make_payload(make_item(name="Bawang Merah")), "tidak dikenal"),
+        (make_payload(make_item(**{"2026-12-04": "10,000"})), "does not match format"),
+        ({"data": []}, "hilang"),
+        ({"data": [make_item()]}, "hilang"),
     ],
-    ids=["tanpa-data", "komoditas-asing", "format-tanggal-asing"],
+    ids=["tanpa-data", "komoditas-asing", "format-tanggal-asing", "kosong", "tidak-lengkap"],
 )
-def test_bentuk_respons_asing_ditolak(payload):
-    with pytest.raises(ValueError):
+def test_bentuk_respons_asing_ditolak(payload, message):
+    with pytest.raises(ValueError, match=message):
         parse_prices(payload, BANDUNG)

@@ -41,6 +41,7 @@ def parse_prices(payload: dict[str, Any], city: City) -> list[PriceRow]:
         raise ValueError("Respons PIHPS tidak punya kunci 'data'")
 
     rows = []
+    found = set()
     for item in payload["data"]:
         # Level 2 adalah rincian jenis, misalnya cabai merah keriting.
         if item["level"] != CATEGORY_LEVEL:
@@ -49,6 +50,7 @@ def parse_prices(payload: dict[str, Any], city: City) -> list[PriceRow]:
         commodity = item["name"].strip()
         if commodity not in COMMODITIES.values():
             raise ValueError(f"Komoditas tidak dikenal: {commodity!r}")
+        found.add(commodity)
 
         for key, value in item.items():
             if key in METADATA_KEYS:
@@ -57,4 +59,8 @@ def parse_prices(payload: dict[str, Any], city: City) -> list[PriceRow]:
             price = parse_price(value)
             if price is not None:
                 rows.append(PriceRow(city.name, commodity, day, price))
+
+    # Respons kosong atau tidak lengkap tidak boleh dianggap "memang tidak ada harga".
+    if missing := set(COMMODITIES.values()) - found:
+        raise ValueError(f"Komoditas hilang dari respons: {sorted(missing)}")
     return rows
