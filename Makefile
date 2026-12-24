@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down ps logs lint format test test-integration backfill harian dbt
+.PHONY: help setup up down ps logs lint format test test-integration backfill harian dbt latih
 
 help: ## Tampilkan daftar perintah
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F ":.*## " '{printf "%-18s %s\n", $$1, $$2}'
@@ -33,7 +33,7 @@ test: ## Tes cepat, tanpa Docker
 	uv run pytest -m "not integration"
 
 test-integration: ## Tes yang butuh layanan menyala
-	uv run pytest -m integration
+	uv run pytest -m integration -n 4
 
 backfill: ## Ambil semua data dari 2017 (sekali saja, beberapa menit)
 	uv run python -m harga_pangan.ingest backfill
@@ -43,3 +43,6 @@ harian: ## Ambil ulang 7 hari terakhir
 
 dbt: ## Olah data dan jalankan tes kualitas data
 	uv run --env-file .env dbt build --project-dir dbt --profiles-dir dbt
+
+latih: ## Latih model dan catat hasilnya di MLflow
+	uv run python -m harga_pangan.train

@@ -29,7 +29,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 ## Tahap 3: Model
 
 - [x] 3.1 Pembanding "harga tetap" dan evaluasi berbasis waktu (MAE per kota dan komoditas)
-- [ ] 3.2 LightGBM dengan pencatatan ke MLflow
+- [x] 3.2 LightGBM dengan pencatatan ke MLflow
 - [ ] 3.3 Model terbaik masuk registry hanya kalau mengalahkan pembanding
 - [ ] 3.4 Tulis hasil apa adanya di README, termasuk kota yang modelnya kalah
 

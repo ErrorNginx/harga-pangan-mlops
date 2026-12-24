@@ -9,7 +9,8 @@ from harga_pangan.config import Settings
 from harga_pangan.db import connect
 from harga_pangan.storage import create_tables
 
-TEST_DB = "harga_pangan_test"
+# Satu database per proses pytest-xdist, supaya tes paralel tidak saling mengganggu.
+TEST_DB = "harga_pangan_test_" + os.environ.get("PYTEST_XDIST_WORKER", "utama")
 DBT_DIR = Path(__file__).parent.parent / "dbt"
 
 
@@ -20,7 +21,10 @@ def test_settings():
         admin.autocommit = True
         admin.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
         admin.execute(f"CREATE DATABASE {TEST_DB}")
-    return Settings(postgres_db=TEST_DB)
+    yield Settings(postgres_db=TEST_DB)
+    with connect() as admin:
+        admin.autocommit = True
+        admin.execute(f"DROP DATABASE {TEST_DB} WITH (FORCE)")
 
 
 @pytest.fixture
