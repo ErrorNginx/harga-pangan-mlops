@@ -3,9 +3,10 @@
 import logging
 
 import mlflow
+import mlflow.lightgbm
 import pandas as pd
 
-from harga_pangan.config import Settings
+from harga_pangan.config import CHAMPION, MODEL_NAME, Settings
 from harga_pangan.db import connect
 from harga_pangan.evaluation import (
     Split,
@@ -39,8 +40,27 @@ def log_evaluation(split: Split, prediction: pd.Series) -> float:
     return mae
 
 
-def run_training(df: pd.DataFrame) -> None:
-    """Dua run dengan nama metrik yang sama, supaya bisa dibandingkan berdampingan di MLflow."""
+def beats_baseline(model_mae: float, baseline_mae: float) -> bool:
+    return model_mae < baseline_mae
+
+
+def register_champion(df: pd.DataFrame, model_mae: float, baseline_mae: float) -> str:
+    """Latih ulang dengan semua data, simpan ke registry, dan jadikan model yang dipakai."""
+    # Yang dievaluasi tadi tidak melihat setahun terakhir. Model yang dipakai perlu data terbaru.
+    final_model = train_model(df[df["target_price"].notna()])
+    info = mlflow.lightgbm.log_model(
+        final_model, name="model", registered_model_name=MODEL_NAME, pip_requirements=["lightgbm"]
+    )
+    version = str(info.registered_model_version)
+    client = mlflow.MlflowClient()
+    client.set_model_version_tag(MODEL_NAME, version, "test_mae", f"{model_mae:.0f}")
+    client.set_model_version_tag(MODEL_NAME, version, "test_mae_baseline", f"{baseline_mae:.0f}")
+    client.set_registered_model_alias(MODEL_NAME, CHAMPION, version)
+    return version
+
+
+def run_training(df: pd.DataFrame) -> str | None:
+    """Catat model dan pembanding sebagai dua run. Kembalikan versi baru kalau model menang."""
     split = split_by_time(df)
 
     with mlflow.start_run(run_name="harga-tetap"):
@@ -51,7 +71,14 @@ def run_training(df: pd.DataFrame) -> None:
         model = train_model(split.train)
         model_mae = log_evaluation(split, predict_price(model, split.test))
         mlflow.log_metric("mae_baseline", baseline_mae)
-    logger.info("MAE model %.0f, harga tetap %.0f", model_mae, baseline_mae)
+        logger.info("MAE model %.0f, harga tetap %.0f", model_mae, baseline_mae)
+
+        if not beats_baseline(model_mae, baseline_mae):
+            logger.warning("Model kalah dari harga tetap, jadi tidak masuk registry")
+            return None
+        version = register_champion(df, model_mae, baseline_mae)
+    logger.info("Model %s versi %s dipakai untuk prediksi", MODEL_NAME, version)
+    return version
 
 
 def main() -> None:
