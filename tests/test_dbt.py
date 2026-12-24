@@ -9,16 +9,21 @@ def insert_price(conn, price):
     conn.commit()
 
 
+def build_staging(run_dbt):
+    # cautious: lewati tes yang juga butuh model lain di luar stg_prices.
+    return run_dbt("build", "--select", "stg_prices", "--indirect-selection", "cautious")
+
+
 def test_harga_wajar_lolos(conn, run_dbt):
     insert_price(conn, 50_000)
-    result = run_dbt("build", "--select", "stg_prices")
+    result = build_staging(run_dbt)
 
     assert result.returncode == 0, result.stdout
 
 
 def test_harga_tidak_wajar_ditolak(conn, run_dbt):
     insert_price(conn, 50)
-    result = run_dbt("build", "--select", "stg_prices")
+    result = build_staging(run_dbt)
 
     assert result.returncode == 1
     assert "between_stg_prices_price" in result.stdout
