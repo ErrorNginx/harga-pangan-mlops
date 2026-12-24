@@ -23,3 +23,18 @@ CREATE TABLE IF NOT EXISTS raw.prices (
     fetched_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (city, commodity, date)
 );
+
+CREATE SCHEMA IF NOT EXISTS predictions;
+
+-- Prediksi yang dibuat pipeline, satu per kota, komoditas, dan tanggal prediksi.
+CREATE TABLE IF NOT EXISTS predictions.daily (
+    city text NOT NULL,
+    commodity text NOT NULL,
+    date date NOT NULL,
+    target_date date NOT NULL,
+    price integer NOT NULL,
+    predicted_price integer NOT NULL,
+    model_version text NOT NULL,
+    predicted_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (city, commodity, date)
+);

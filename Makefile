@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down ps logs lint format test test-integration backfill harian dbt latih
+.PHONY: help setup up down ps logs lint format test test-integration backfill harian dbt latih prediksi
 
 help: ## Tampilkan daftar perintah
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F ":.*## " '{printf "%-18s %s\n", $$1, $$2}'
@@ -46,3 +46,6 @@ dbt: ## Olah data dan jalankan tes kualitas data
 
 latih: ## Latih model dan catat hasilnya di MLflow
 	uv run python -m harga_pangan.train
+
+prediksi: ## Prediksi dari harga terbaru
+	uv run python -m harga_pangan.predict

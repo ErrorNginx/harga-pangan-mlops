@@ -38,7 +38,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 ## Tahap 4: Orkestrasi
 
 - [x] 4.1 Image Airflow yang memuat kode proyek
-- [ ] 4.2 DAG harian: ambil data, dbt, prediksi
+- [x] 4.2 DAG harian: ambil data, dbt, prediksi
 - [ ] 4.3 DAG latih ulang berkala
 - [ ] 4.4 Pemberitahuan saat DAG gagal, misalnya lewat bot Telegram
 
@@ -46,7 +46,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 
 ## Tahap 5: Penyajian
 
-- [ ] 5.1 Simpan prediksi batch beserta versi modelnya
+- [x] 5.1 Simpan prediksi batch beserta versi modelnya
 - [ ] 5.2 FastAPI: `/health` dan `/prediksi/{kota}/{komoditas}`
 - [ ] 5.3 Image Docker dan tes integrasi API
 
