@@ -10,7 +10,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 
 ## Tahap 1: Ambil data
 
-- [ ] 1.1 Parser: ubah respons PIHPS (tanggal sebagai kolom) menjadi baris `kota, komoditas, tanggal, harga`. Tes untuk `-`, koma ribuan, dan nama berspasi.
+- [x] 1.1 Parser: ubah respons PIHPS (tanggal sebagai kolom) menjadi baris `kota, komoditas, tanggal, harga`. Tes untuk `-`, koma ribuan, dan nama berspasi.
 - [ ] 1.2 Klien HTTP: satu kota per permintaan, timeout, coba ulang, dan jeda. Tes tanpa memanggil situs BI.
 - [ ] 1.3 Tabel di schema `raw`: simpan respons asli dan baris harga dengan upsert.
 - [ ] 1.4 Perintah `backfill` dari 2017 dan `harian` yang mengambil ulang 7 hari terakhir.
