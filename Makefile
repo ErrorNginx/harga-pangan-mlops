@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down ps logs lint format test test-integration
+.PHONY: help setup up down ps logs lint format test test-integration backfill harian
 
 help: ## Tampilkan daftar perintah
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F ":.*## " '{printf "%-18s %s\n", $$1, $$2}'
@@ -34,3 +34,9 @@ test: ## Tes cepat, tanpa Docker
 
 test-integration: ## Tes yang butuh layanan menyala
 	uv run pytest -m integration
+
+backfill: ## Ambil semua data dari 2017 (sekali saja, beberapa menit)
+	uv run python -m harga_pangan.ingest backfill
+
+harian: ## Ambil ulang 7 hari terakhir
+	uv run python -m harga_pangan.ingest harian
