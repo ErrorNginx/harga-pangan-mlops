@@ -1,0 +1,11 @@
+seeds:
+  - name: holidays
+    description: Libur nasional dan cuti bersama, dibuat oleh scripts/generate_holidays.py.
+    config:
+      schema: staging
+      column_types:
+        date: date
+        name: text
+    columns:
+      - name: date
+        data_tests: [not_null, unique]

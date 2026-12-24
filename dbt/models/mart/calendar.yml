@@ -1,0 +1,13 @@
+models:
+  - name: calendar
+    description: Hari kerja, libur, Ramadan, dan jarak ke Lebaran dari 2017 sampai 2027.
+    columns:
+      - name: date
+        data_tests: [not_null, unique]
+      - name: days_to_lebaran
+        data_tests:
+          - not_null
+          - between:
+              arguments:
+                min_value: 0
+                max_value: 384
