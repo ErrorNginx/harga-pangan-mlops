@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup up down ps logs lint format test test-integration backfill harian
+.PHONY: help setup up down ps logs lint format test test-integration backfill harian dbt
 
 help: ## Tampilkan daftar perintah
 	@grep -E "^[a-z-]+:.*##" $(MAKEFILE_LIST) | awk -F ":.*## " '{printf "%-18s %s\n", $$1, $$2}'
@@ -40,3 +40,6 @@ backfill: ## Ambil semua data dari 2017 (sekali saja, beberapa menit)
 
 harian: ## Ambil ulang 7 hari terakhir
 	uv run python -m harga_pangan.ingest harian
+
+dbt: ## Olah data dan jalankan tes kualitas data
+	uv run --env-file .env dbt build --project-dir dbt --profiles-dir dbt

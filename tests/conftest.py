@@ -1,3 +1,7 @@
+import os
+import subprocess
+from pathlib import Path
+
 import psycopg
 import pytest
 
@@ -6,6 +10,7 @@ from harga_pangan.db import connect
 from harga_pangan.storage import create_tables
 
 TEST_DB = "harga_pangan_test"
+DBT_DIR = Path(__file__).parent.parent / "dbt"
 
 
 @pytest.fixture
@@ -23,3 +28,23 @@ def conn(test_settings) -> psycopg.Connection:
     with connect(test_settings) as conn:
         create_tables(conn)
         yield conn
+
+
+@pytest.fixture
+def run_dbt(test_settings, tmp_path):
+    """Jalankan dbt ke database tes."""
+    env = os.environ | {
+        "POSTGRES_HOST": test_settings.postgres_host,
+        "POSTGRES_PORT": str(test_settings.postgres_port),
+        "POSTGRES_USER": test_settings.postgres_user,
+        "POSTGRES_PASSWORD": test_settings.postgres_password.get_secret_value(),
+        "POSTGRES_DB": test_settings.postgres_db,
+        "DBT_TARGET_PATH": str(tmp_path / "target"),
+        "DBT_LOG_PATH": str(tmp_path / "logs"),
+    }
+
+    def run(*args: str) -> subprocess.CompletedProcess:
+        command = ["dbt", *args, "--project-dir", DBT_DIR, "--profiles-dir", DBT_DIR]
+        return subprocess.run(command, env=env, capture_output=True, text=True)
+
+    return run
