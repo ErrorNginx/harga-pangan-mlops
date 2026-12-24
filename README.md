@@ -2,7 +2,7 @@
 
 Prediksi harga cabai merah dan cabai rawit **7 hari ke depan per kota** di Indonesia, dari pengambilan data harian sampai pemantauan model.
 
-> Status: **Tahap 5 (penyajian)**. Pipeline harian dan API sudah jalan, monitoring belum ada. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
+> Status: **Tahap 6 (monitoring)**. Pipeline harian, API, dan pemantauan sudah jalan di komputer sendiri. Belum ada deployment ke cloud. Lihat [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Masalah
 
@@ -50,6 +50,20 @@ Cara membacanya:
 - Kesalahan Rp4.377 masih besar untuk keputusan belanja harian. Lonjakan harga mendadak tetap sulit ditebak.
 - Hasil ini berasal dari satu periode tes, jadi keunggulan yang kecil bisa saja kebetulan.
 - Tes memakai harga setelah revisi BI. Pada pemakaian nyata, harga terbaru mungkin belum direvisi.
+
+## Pemantauan
+
+DAG `harian` memeriksa hasilnya sendiri setelah membuat prediksi:
+
+| Masalah | Batas | Akibat |
+|---|---|---|
+| Data rusak | Tes dbt gagal, misalnya harga di luar 5.000–300.000 | Prediksi tidak dibuat, DAG gagal |
+| Data terlambat | Lebih dari 2 hari kerja tanpa harga baru | DAG gagal |
+| Prediksi memburuk | Error 28 hari terakhir lebih dari 1,15 kali error "harga tetap" | DAG gagal dan latih ulang dipicu |
+
+DAG yang gagal mengirim pesan Telegram kalau tokennya diisi. Batas 1,15 dipilih karena selama dua tahun backtest rasionya paling tinggi 1,138. Error baru dinilai setelah ada 50 prediksi yang harga sebenarnya sudah diketahui.
+
+Dasbor Grafana menampilkan kesegaran data, prediksi, dan error. Laporan pergeseran data mingguan dari Evidently ada di MLflow, eksperimen `pemantauan`.
 
 ## Menjalankan di komputer sendiri
 
