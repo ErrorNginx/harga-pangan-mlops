@@ -50,7 +50,7 @@ Tanggal pertama dicari mulai 1 Januari 2017; data sebelum itu belum diperiksa. K
 1. **Beberapa provinsi dalam satu permintaan digabung menjadi satu angka.** Ambil satu kota per permintaan.
 2. **Hanya hari kerja.** Menurut [FAQ PIHPS](https://www.bi.go.id/hargapangan/Informasi/FAQ), data hari itu terbit sekitar pukul 13.00 WIB dan bisa direvisi sampai hari berikutnya. Ambil ulang beberapa hari terakhir setiap kali pipeline jalan.
 3. **Harga sering tidak berubah.** Di DKI Jakarta (2 Des 2024 sampai 2 Des 2025), harga cabai sama dengan hari sebelumnya pada sekitar 40–55% hari. Tebakan "harga tetap" jadi pembanding yang kuat.
-4. **Hari libur nasional kadang terisi `-`,** kadang harga terakhir diulang.
+4. **Hari libur nasional kadang terisi `-`,** kadang harga terakhir diulang. Di Jakarta Pusat, hari libur mulai sering terisi sejak 2023.
 5. **Ada celah panjang di Surabaya:** pada backfill 24 Desember 2026, jarak terpanjang antara dua tanggal berisi harga adalah 77 hari. Di empat kota lain paling lama 11 hari.
 
 ## Pemakaian
