@@ -24,3 +24,18 @@ jobs:
           cp .env.example .env
           docker compose up -d --wait postgres
       - run: make test-integration
+
+  api-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bangun image API dan tunggu sampai sehat
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait api
+      - name: Panggil API di dalam container
+        run: |
+          curl -fsS http://127.0.0.1:58000/health
+          # Kota tidak dikenal harus 404, bukan error server.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:58000/prediksi/bogor/cabai-merah)" = 404
