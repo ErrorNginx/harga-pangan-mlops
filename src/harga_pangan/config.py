@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     postgres_user: str
     postgres_password: SecretStr
     postgres_db: str = "warehouse"
+    mlflow_tracking_uri: str = "http://127.0.0.1:55000"
 
 
 @dataclass(frozen=True)
