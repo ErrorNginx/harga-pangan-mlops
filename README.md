@@ -27,6 +27,10 @@ Airflow menjalankan alurnya setiap hari kerja pukul 15.00 WIB, dan melatih ulang
 
 ## Contoh keluaran
 
+Dasbor Grafana pada 26 Desember 2026. Panel error harian masih kosong, karena prediksi pertama baru bisa dinilai pada 30 Desember.
+
+![Dasbor Grafana: kesegaran data, prediksi terbaru, dan error model](docs/images/dasbor.png)
+
 Prediksi terbaru dari API:
 
 ```bash
