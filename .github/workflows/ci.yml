@@ -39,3 +39,16 @@ jobs:
           curl -fsS http://127.0.0.1:58000/health
           # Kota tidak dikenal harus 404, bukan error server.
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:58000/prediksi/bogor/cabai-merah)" = 404
+
+  dags:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Bangun image Airflow
+        run: docker build -q -t airflow-uji -f docker/airflow/Dockerfile .
+      - name: Pastikan semua DAG bisa dimuat
+        run: |
+          docker run --rm -v "$PWD/dags:/opt/airflow/dags:ro" \
+            -e AIRFLOW__CORE__LOAD_EXAMPLES=false airflow-uji bash -c \
+            "airflow db migrate && airflow dags reserialize && airflow dags list-import-errors"

@@ -23,7 +23,7 @@ flowchart LR
   H -- error naik --> D
 ```
 
-Airflow menjalankan alurnya setiap hari kerja pukul 15.00 WIB, dan melatih ulang model setiap tanggal 1.
+Airflow menjalankan alurnya setiap hari kerja pukul 15.00 WIB, dan melatih ulang model setiap tanggal 1. Model baru dipakai setelah disetujui manusia. Tujuh masalah yang diselesaikan Airflow di sini, beserta cara mengujinya, ada di [docs/AIRFLOW.md](docs/AIRFLOW.md).
 
 ## Contoh keluaran
 
@@ -74,13 +74,13 @@ Cara membacanya:
 
 ## Pemantauan
 
-DAG `harian` memeriksa hasilnya sendiri setelah membuat prediksi:
+Data dan prediksi diperiksa setiap hari:
 
 | Masalah | Batas | Akibat |
 |---|---|---|
-| Data rusak | Tes dbt gagal, misalnya harga di luar 5.000–300.000 | Prediksi tidak dibuat, DAG gagal |
-| Data terlambat | Lebih dari 2 hari kerja tanpa harga baru | DAG gagal |
-| Prediksi memburuk | Error 28 hari terakhir lebih dari 1,15 kali error "harga tetap" | DAG gagal dan latih ulang dipicu |
+| Data rusak | Tes dbt gagal, misalnya harga di luar 5.000–300.000 | Prediksi tidak dibuat, DAG `harian` gagal |
+| Data terlambat | Lebih dari 2 hari kerja tanpa harga baru | DAG `prediksi` gagal |
+| Prediksi memburuk | Error 28 hari terakhir lebih dari 1,15 kali error "harga tetap" | DAG `prediksi` gagal dan latih ulang dipicu |
 
 DAG yang gagal mengirim pesan Telegram kalau tokennya diisi. Batas 1,15 dipilih karena selama dua tahun backtest rasionya paling tinggi 1,138. Error baru dinilai setelah ada 50 prediksi yang harga sebenarnya sudah diketahui.
 
@@ -112,13 +112,13 @@ make test
 make test-integration
 make backfill          # ambil data dari 2017, sekitar 4 menit
 make dbt               # bangun tabel fitur dan jalankan tes kualitas data
-make latih             # latih model, hasilnya ada di MLflow
+make latih             # bandingkan tiga model, lalu pakai pemenangnya
 make prediksi          # isi prediksi untuk API dan Grafana
 ```
 
 Setelah itu Airflow mengurus data dan prediksi setiap hari kerja. `make harian` mengambil ulang 7 hari terakhir secara manual.
 
-DAG `harian` langsung mencoba jalan begitu Airflow menyala. Selama `make backfill` belum selesai, task `ambil_data` gagal dengan pesan "Belum ada data", lalu dicoba lagi 10 menit kemudian. Kalau akhirnya tetap merah, jalankan ulang DAG itu dari Airflow.
+DAG langsung mencoba jalan begitu Airflow menyala, sebelum datanya ada. Kalau ada yang merah setelah pemasangan pertama, jalankan ulang DAG itu dari Airflow setelah semua perintah di atas selesai.
 
 | Layanan | Alamat | Login |
 |---|---|---|

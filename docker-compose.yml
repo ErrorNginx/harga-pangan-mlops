@@ -53,7 +53,14 @@ services:
     build:
       context: .
       dockerfile: docker/airflow/Dockerfile
-    command: standalone
+    # Pool dibuat setiap kali menyala. Satu slot: situs BI tidak pernah dipanggil bersamaan.
+    command:
+      - bash
+      - -c
+      - >-
+        airflow db migrate &&
+        airflow pools set pihps 1 "Permintaan ke situs BI, satu per satu" &&
+        exec airflow standalone
     environment:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor

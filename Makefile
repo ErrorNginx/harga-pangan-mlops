@@ -44,8 +44,8 @@ harian: ## Ambil ulang 7 hari terakhir
 dbt: ## Olah data dan jalankan tes kualitas data
 	uv run --env-file .env dbt build --project-dir dbt --profiles-dir dbt
 
-latih: ## Latih model dan catat hasilnya di MLflow
-	uv run python -m harga_pangan.train
+latih: ## Bandingkan kandidat model, lalu pakai pemenangnya
+	uv run python -m harga_pangan.train semua
 
 prediksi: ## Prediksi dari harga terbaru
 	uv run python -m harga_pangan.predict

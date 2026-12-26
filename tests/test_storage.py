@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from harga_pangan.config import City
-from harga_pangan.storage import create_tables, save_response
+from harga_pangan.storage import create_tables, rebuild_prices, save_response
 
 pytestmark = pytest.mark.integration
 
@@ -69,4 +69,35 @@ def test_respons_rusak_tidak_menghapus_harga(conn):
     with pytest.raises(ValueError):
         save_response(conn, BANDUNG, START, END, {"data": []})
 
+    assert prices(conn, BANDUNG) == [10_000, 12_000]
+
+
+def test_olah_ulang_memakai_respons_terbaru(conn):
+    # Autocommit seperti di ingest.py, supaya fetched_at tiap respons berbeda.
+    conn.commit()
+    conn.autocommit = True
+    save_response(conn, MEDAN, START, END, make_payload())
+    save_response(conn, BANDUNG, START, END, make_payload())
+    save_response(conn, BANDUNG, START, END, make_payload(day_3="-", day_4="13,000"))
+    query = "SELECT * FROM raw.prices ORDER BY city, commodity, date"
+    before = conn.execute(query).fetchall()
+    conn.execute("UPDATE raw.prices SET price = 1")
+
+    assert rebuild_prices(conn, START, END) == 6
+    assert conn.execute(query).fetchall() == before
+
+
+def test_olah_ulang_tidak_menyentuh_tanggal_lain(conn):
+    save_response(conn, BANDUNG, START, END, make_payload())
+    conn.execute("UPDATE raw.prices SET price = 1")
+    rebuild_prices(conn, END, END)
+
+    assert prices(conn, BANDUNG) == [1, 12_000]
+
+
+def test_tanpa_respons_tersimpan_harga_tidak_dihapus(conn):
+    save_response(conn, BANDUNG, START, END, make_payload())
+    conn.execute("DELETE FROM raw.pihps_responses")
+
+    assert rebuild_prices(conn, START, END) == 0
     assert prices(conn, BANDUNG) == [10_000, 12_000]

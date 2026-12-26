@@ -57,3 +57,12 @@ def test_tanpa_token_tidak_mengirim(telegram, monkeypatch):
 
     assert notifikasi.send_telegram("halo") is False
     assert sent == []
+
+
+def test_pesan_persetujuan(telegram):
+    sent = telegram(httpx.Response(200))
+    result = {"version": "6", "mae": 4300, "baseline_mae": 4700}
+    notifikasi.notify_approval_needed({"ti": SimpleNamespace(xcom_pull=lambda task_ids: result)})
+
+    text = sent[0][1]["text"]
+    assert "versi 6" in text and "4300" in text and "4700" in text

@@ -54,12 +54,12 @@ def test_timeout_terpasang():
     assert server.requests[0].extensions["timeout"]["read"] == 60
 
 
-def test_jeda_antar_permintaan():
+def test_jeda_sebelum_setiap_permintaan():
     server = FakeServer(*[httpx.Response(200, json=OK) for _ in range(3)])
     for _ in range(3):
         server.fetch()
 
-    assert server.pauses == [2, 2]
+    assert server.pauses == [2, 2, 2]
 
 
 @pytest.mark.parametrize(
@@ -71,7 +71,7 @@ def test_gangguan_sementara_dicoba_ulang(failure):
     server = FakeServer(failure, httpx.Response(200, json=OK))
 
     assert server.fetch() == OK
-    assert server.pauses == [4]
+    assert server.pauses == [2, 4]
 
 
 @pytest.mark.parametrize(
@@ -88,7 +88,7 @@ def test_menyerah_setelah_batas_percobaan(make_failure, error):
     with pytest.raises(error):
         server.fetch()
     assert len(server.requests) == MAX_ATTEMPTS
-    assert server.pauses == [4, 8, 16]
+    assert server.pauses == [2, 4, 8, 16]
 
 
 @pytest.mark.parametrize(

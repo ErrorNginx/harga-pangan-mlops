@@ -21,7 +21,7 @@ def is_temporary(response: httpx.Response) -> bool:
 
 
 class PihpsClient:
-    """Mengambil harga satu kota per permintaan, dengan jeda di antaranya."""
+    """Mengambil harga satu kota per permintaan, dengan jeda sebelum setiap permintaan."""
 
     def __init__(
         self,
@@ -31,7 +31,6 @@ class PihpsClient:
         # transport dan sleep bisa diganti di tes, supaya tidak ada jaringan dan tidak menunggu.
         self._http = httpx.Client(transport=transport, timeout=TIMEOUT_SECONDS)
         self._sleep = sleep
-        self._is_first_request = True
 
     def __enter__(self) -> Self:
         return self
@@ -55,7 +54,9 @@ class PihpsClient:
 
         for attempt in range(MAX_ATTEMPTS):
             is_last_attempt = attempt == MAX_ATTEMPTS - 1
-            self._pause(attempt)
+            # Jeda 2 detik, lalu 4, 8, dan 16 detik untuk percobaan ulang. Permintaan pertama juga
+            # dijeda, karena di Airflow task kota sebelumnya mungkin baru saja selesai.
+            self._sleep(PAUSE_SECONDS * 2**attempt)
             try:
                 response = self._http.get(URL, params=params)
             except httpx.TransportError:
@@ -68,10 +69,3 @@ class PihpsClient:
             return response.json()
 
         raise AssertionError("Tidak mungkin sampai di sini")
-
-    def _pause(self, attempt: int) -> None:
-        """Jeda 2 detik antar permintaan, lalu 4, 8, dan 16 detik untuk percobaan ulang."""
-        if self._is_first_request:
-            self._is_first_request = False
-            return
-        self._sleep(PAUSE_SECONDS * 2**attempt)

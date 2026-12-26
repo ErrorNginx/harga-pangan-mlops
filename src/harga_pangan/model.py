@@ -1,5 +1,7 @@
 """Model LightGBM: menebak perubahan harga 7 hari ke depan."""
 
+from typing import Any
+
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
@@ -27,9 +29,8 @@ NUMERIC_FEATURES = [
     "workdays_until_target",
 ]
 
-# Dipilih di periode validasi (dua tahun sebelum periode tes), bukan di periode tes.
-NUM_TREES = 200
 PARAMS = {
+    "num_trees": 200,
     "objective": "l1",
     "num_leaves": 7,
     "min_data_in_leaf": 200,
@@ -43,6 +44,13 @@ PARAMS = {
     "verbose": -1,
 }
 
+# Dilatih berdampingan. Pemenangnya dipilih di periode validasi, bukan di periode tes.
+CANDIDATES = {
+    "boosting-kecil": PARAMS,
+    "boosting-besar": PARAMS | {"num_leaves": 31, "min_data_in_leaf": 50},
+    "random-forest": PARAMS | {"boosting": "rf", "num_leaves": 63, "min_data_in_leaf": 50},
+}
+
 
 def make_inputs(df: pd.DataFrame) -> pd.DataFrame:
     """Kolom masukan model. Daftar kategori tetap, supaya kodenya sama saat latihan dan prediksi."""
@@ -52,11 +60,13 @@ def make_inputs(df: pd.DataFrame) -> pd.DataFrame:
     return inputs
 
 
-def train_model(df: pd.DataFrame) -> lgb.Booster:
+def train_model(df: pd.DataFrame, params: dict[str, Any] = PARAMS) -> lgb.Booster:
     # Target berupa perubahan relatif, supaya kota mahal dan murah bisa memakai satu model.
     # Menebak 0 berarti sama dengan pembanding "harga tetap".
     target = np.log(df["target_price"].astype(float) / df["price"])
-    return lgb.train(PARAMS, lgb.Dataset(make_inputs(df), target), num_boost_round=NUM_TREES)
+    settings = {key: value for key, value in params.items() if key != "num_trees"}
+    dataset = lgb.Dataset(make_inputs(df), target)
+    return lgb.train(settings, dataset, num_boost_round=params["num_trees"])
 
 
 def predict_price(model: lgb.Booster, df: pd.DataFrame) -> pd.Series:
