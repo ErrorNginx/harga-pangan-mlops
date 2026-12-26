@@ -65,7 +65,7 @@ Kerjakan dari atas ke bawah, satu tugas per sesi dan satu pull request per tugas
 Proyek ini sengaja hanya jalan lokal dengan Docker, tanpa layanan cloud.
 
 - [x] 7.1 Uji README dari clone baru: proyek menyala tanpa langkah yang tidak tertulis
-- [ ] 7.2 README akhir, demo, dan cerita keputusan teknis
+- [x] 7.2 README akhir, demo, dan cerita keputusan teknis
 - [x] 7.3 Pastikan tidak ada data mentah atau rahasia di riwayat Git
 
 **Selesai kalau** orang lain bisa menjalankan proyek hanya dari README.
