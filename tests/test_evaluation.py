@@ -6,6 +6,7 @@ from harga_pangan.evaluation import (
     mean_absolute_error,
     predict_baseline,
     split_by_time,
+    validation_splits,
 )
 
 
@@ -46,3 +47,15 @@ def test_mae_pembanding():
         ("Bandung", "Cabai Merah"): 1_000,
         ("Medan", "Cabai Merah"): 1_500,
     }
+
+
+def test_validasi_selalu_sebelum_periode_tes():
+    df = make_features(days=5 * 365)
+    test_start = split_by_time(df).test["date"].min()
+    later, earlier = validation_splits(df)
+
+    # Jawaban di periode validasi sudah diketahui sebelum periode tes dimulai.
+    assert later.test["target_date"].max() < test_start
+    assert earlier.test["target_date"].max() < later.test["date"].min()
+    for split in (later, earlier):
+        assert split.train["target_date"].max() < split.test["date"].min()

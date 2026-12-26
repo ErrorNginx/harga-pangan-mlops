@@ -1,9 +1,10 @@
 from datetime import date, timedelta
+from unittest.mock import Mock
 
 import pytest
 
 from harga_pangan.config import CITIES
-from harga_pangan.ingest import backfill, daily, year_ranges
+from harga_pangan.ingest import backfill, daily, is_published, year_ranges
 
 TODAY = date(2018, 3, 5)
 
@@ -63,3 +64,44 @@ def test_harian_menutup_celah_setelah_komputer_mati(conn):
 def test_harian_menolak_database_kosong(conn):
     with pytest.raises(RuntimeError, match="backfill"):
         daily(conn, FakeClient(), TODAY)
+
+
+@pytest.mark.integration
+def test_harian_satu_kota_tidak_memanggil_kota_lain(conn):
+    client = FakeClient()
+    backfill(conn, client, TODAY)
+    client.calls.clear()
+    daily(conn, client, TODAY, [CITIES[2]])
+
+    assert [name for name, *_ in client.calls] == [CITIES[2].name]
+
+
+@pytest.mark.integration
+def test_harga_terbit_disimpan_dan_tidak_diminta_lagi(conn):
+    client = FakeClient()
+    backfill(conn, client, TODAY)
+    client.calls.clear()
+    tomorrow = TODAY + timedelta(days=1)
+
+    assert is_published(conn, client, tomorrow, tomorrow)
+    assert is_published(conn, client, tomorrow, tomorrow)
+    assert client.calls == [(CITIES[0].name, tomorrow, tomorrow)]
+
+
+@pytest.mark.integration
+def test_harga_belum_terbit(conn):
+    backfill(conn, FakeClient(), TODAY)
+    tomorrow = TODAY + timedelta(days=1)
+    empty = {"data": [{"name": name, "level": 1} for name in ("Cabai Merah", "Cabai Rawit")]}
+
+    assert not is_published(conn, Mock(fetch=lambda *_: empty), tomorrow, tomorrow)
+
+
+@pytest.mark.parametrize(
+    ("day", "today"),
+    [(TODAY, TODAY + timedelta(days=1)), (date(2018, 3, 10), date(2018, 3, 10))],
+    ids=["sudah-lewat", "sabtu"],
+)
+def test_tanggal_yang_tidak_perlu_ditunggu(day, today):
+    # Tanpa koneksi dan klien: tidak boleh ada yang dipanggil.
+    assert is_published(None, None, day, today)

@@ -1,17 +1,22 @@
-"""Pipeline harian: ambil data, olah dengan dbt, prediksi, lalu pantau."""
+"""Data harian: tunggu harga terbit, ambil per kota, lalu olah dan uji dengan dbt."""
 
+import json
 from datetime import timedelta
 
 import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
-from airflow.providers.standard.operators.trigger_dagrun import TriggerDagRunOperator
+from airflow.providers.standard.sensors.bash import BashSensor
 from airflow.sdk import DAG
 
+from aset import DATA_SIAP
 from notifikasi import notify_failure
 
 PROJECT = "/opt/harga-pangan"
-PYTHON = f"{PROJECT}/.venv/bin/python"
+INGEST = f"{PROJECT}/.venv/bin/python -m harga_pangan.ingest"
 DBT = f"{PROJECT}/.venv/bin/dbt"
+
+# Satu slot (dibuat di docker-compose.yml), jadi situs BI tidak pernah dipanggil bersamaan.
+PIHPS_POOL = "pihps"
 
 with DAG(
     dag_id="harian",
@@ -26,35 +31,43 @@ with DAG(
     default_args={"retries": 2, "retry_delay": timedelta(minutes=10)},
     tags=["harga-pangan"],
 ):
-    fetch = BashOperator(
-        task_id="ambil_data",
-        bash_command=f"{PYTHON} -m harga_pangan.ingest harian",
+    # Gangguan jaringan juga berarti "coba lagi nanti". Error yang menetap tetap ketahuan,
+    # karena ambil_data akan gagal setelah batas waktunya habis.
+    wait = BashSensor(
+        task_id="tunggu_harga",
+        bash_command=(
+            f"{INGEST} sudah-terbit"
+            " --tanggal {{ dag_run.run_after.astimezone(dag.timezone).date() }}"
+        ),
+        poke_interval=timedelta(minutes=30),
+        timeout=timedelta(hours=3),
+        # Slot pool dilepas selama menunggu.
+        mode="reschedule",
+        # Hari libur sering tidak punya harga. Lewati saja, lalu ambil revisi hari sebelumnya.
+        soft_fail=True,
+        pool=PIHPS_POOL,
     )
+    list_cities = BashOperator(
+        task_id="daftar_kota",
+        bash_command=f"{INGEST} daftar-kota",
+        output_processor=json.loads,
+        # Tetap jalan walaupun tunggu_harga dilewati.
+        trigger_rule="none_failed",
+    )
+    # Satu task per kota: kalau satu kota gagal, hanya kota itu yang diulang.
+    fetch = BashOperator.partial(
+        task_id="ambil_data",
+        bash_command=f'{INGEST} harian --kota "$KOTA"',
+        append_env=True,
+        pool=PIHPS_POOL,
+        map_index_template="{{ task.env['KOTA'] }}",
+    ).expand(env=list_cities.output)
     transform = BashOperator(
         task_id="olah_data",
         bash_command=f"{DBT} build --project-dir {PROJECT}/dbt --profiles-dir {PROJECT}/dbt",
+        # Hanya terbit kalau semua tes dbt lolos. Ini yang memulai DAG prediksi.
+        outlets=[DATA_SIAP],
     )
-    predict = BashOperator(
-        task_id="prediksi",
-        bash_command=f"{PYTHON} -m harga_pangan.predict",
-    )
-    check = BashOperator(
-        task_id="periksa",
-        bash_command=f"{PYTHON} -m harga_pangan.monitor periksa",
-    )
-    # Sengaja gagal kalau ada yang melewati batas, supaya run ini merah dan pesan terkirim.
-    alert = BashOperator(
-        task_id="peringatan",
-        bash_command=f"{PYTHON} -m harga_pangan.monitor peringatan",
-        retries=0,
-    )
-    # Kode 99 berarti dilewati, jadi latih ulang hanya dipicu saat error melewati batas.
-    needs_retraining = BashOperator(
-        task_id="perlu_latih",
-        bash_command=f"{PYTHON} -m harga_pangan.monitor perlu-latih",
-        skip_on_exit_code=99,
-    )
-    retrain = TriggerDagRunOperator(task_id="picu_latih_ulang", trigger_dag_id="latih_ulang")
 
-    fetch >> transform >> predict >> check >> [alert, needs_retraining]
-    needs_retraining >> retrain
+    wait >> list_cities
+    fetch >> transform

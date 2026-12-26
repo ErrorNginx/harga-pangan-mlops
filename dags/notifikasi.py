@@ -1,4 +1,4 @@
-"""Pemberitahuan lewat bot Telegram saat DAG gagal."""
+"""Pemberitahuan lewat bot Telegram."""
 
 import logging
 import os
@@ -38,3 +38,13 @@ def notify_failure(context: dict) -> None:
     """Dipasang sebagai on_failure_callback di DAG, jadi hanya terkirim sekali per run."""
     dag_run = context["dag_run"]
     send_telegram(f"DAG {dag_run.dag_id} gagal\nRun: {dag_run.run_id}\nLog: http://localhost:58080")
+
+
+def notify_approval_needed(context: dict) -> None:
+    """Dipasang di task `pilih`: ada model baru yang menunggu keputusan manusia."""
+    result = context["ti"].xcom_pull(task_ids="pilih")
+    send_telegram(
+        f"Model versi {result['version']} menunggu persetujuan\n"
+        f"MAE Rp{result['mae']}, harga tetap Rp{result['baseline_mae']}\n"
+        "Buka: http://localhost:58080"
+    )

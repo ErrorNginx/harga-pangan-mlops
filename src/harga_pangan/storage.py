@@ -8,8 +8,10 @@ import pandas as pd
 import psycopg
 from psycopg.types.json import Jsonb
 
-from harga_pangan.config import City
+from harga_pangan.config import CITIES, City
 from harga_pangan.parser import parse_prices
+
+BACKTEST_COLUMNS = ["city", "commodity", "date", "target_date", "price", "predicted_price"]
 
 
 def create_tables(conn: psycopg.Connection) -> None:
@@ -47,19 +49,52 @@ def save_response(
     return len(rows)
 
 
-def save_backtest(conn: psycopg.Connection, df: pd.DataFrame, predicted: pd.Series) -> None:
-    """Ganti isi predictions.backtest dengan prediksi terbaru di periode tes."""
-    rows = [
-        (
-            row.city,
-            row.commodity,
-            row.date.date(),
-            row.target_date.date(),
-            int(row.price),
-            round(value),
-        )
-        for row, value in zip(df.itertuples(), predicted, strict=True)
-    ]
+def rebuild_prices(conn: psycopg.Connection, start: date, end: date) -> int:
+    """Isi ulang raw.prices pada rentang tanggal dari respons yang tersimpan, tanpa memanggil BI."""
+    total = 0
+    with conn.transaction(), conn.cursor() as cur:
+        # Pengambilan data harian menunggu sebentar, supaya harga barunya tidak tertimpa.
+        cur.execute("LOCK TABLE raw.prices IN SHARE ROW EXCLUSIVE MODE")
+        for city in CITIES:
+            responses = cur.execute(
+                """
+                SELECT start_date, end_date, payload, fetched_at FROM raw.pihps_responses
+                WHERE city = %s AND start_date <= %s AND end_date >= %s
+                ORDER BY fetched_at, id
+                """,
+                (city.name, end, start),
+            ).fetchall()
+            if not responses:
+                continue
+
+            # Respons yang lebih baru mengganti seluruh rentangnya, sama seperti save_response.
+            prices = {}
+            for first, last, payload, fetched_at in responses:
+                replaced = [key for key in prices if first <= key[1] <= last]
+                for key in replaced:
+                    del prices[key]
+                for row in parse_prices(payload, city):
+                    if start <= row.date <= end:
+                        prices[row.commodity, row.date] = (row.price, fetched_at)
+
+            cur.execute(
+                "DELETE FROM raw.prices WHERE city = %s AND date BETWEEN %s AND %s",
+                (city.name, start, end),
+            )
+            cur.executemany(
+                """
+                INSERT INTO raw.prices (city, commodity, date, price, fetched_at)
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                [(city.name, *key, *value) for key, value in prices.items()],
+            )
+            total += len(prices)
+    return total
+
+
+def save_backtest(conn: psycopg.Connection, backtest: pd.DataFrame) -> None:
+    """Ganti isi predictions.backtest dengan prediksi model yang dipakai di periode tes."""
+    rows = backtest[BACKTEST_COLUMNS].values.tolist()
     with conn.transaction(), conn.cursor() as cur:
         cur.execute("DELETE FROM predictions.backtest")
         cur.executemany(

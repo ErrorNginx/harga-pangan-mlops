@@ -7,6 +7,7 @@ import pandas as pd
 import psycopg
 
 TEST_DAYS = 365
+VALIDATION_YEARS = 2
 
 
 @dataclass(frozen=True)
@@ -35,6 +36,16 @@ def split_by_time(df: pd.DataFrame, test_days: int = TEST_DAYS) -> Split:
         train=labeled[labeled["target_date"] <= boundary],
         test=labeled[labeled["date"] > boundary],
     )
+
+
+def validation_splits(df: pd.DataFrame) -> list[Split]:
+    """Dua tahun sebelum periode tes, masing-masing dengan data latih dari masa sebelumnya."""
+    splits = []
+    train = split_by_time(df).train
+    for _ in range(VALIDATION_YEARS):
+        splits.append(split_by_time(train))
+        train = splits[-1].train
+    return splits
 
 
 def predict_baseline(df: pd.DataFrame) -> pd.Series:

@@ -69,3 +69,15 @@ Proyek ini sengaja hanya jalan lokal dengan Docker, tanpa layanan cloud.
 - [x] 7.3 Pastikan tidak ada data mentah atau rahasia di riwayat Git
 
 **Selesai kalau** orang lain bisa menjalankan proyek hanya dari README.
+
+## Tahap 8: Kasus nyata Airflow
+
+- [x] 8.1 Satu task per kota (*dynamic task mapping*)
+- [x] 8.2 Pool untuk membatasi permintaan ke BI
+- [x] 8.3 Sensor untuk harga yang terlambat terbit
+- [x] 8.4 Asset sebagai penghubung antar DAG
+- [x] 8.5 Backfill per bulan dari respons yang tersimpan
+- [x] 8.6 Beberapa kandidat model dilatih berdampingan
+- [x] 8.7 Persetujuan manusia sebelum model baru dipakai
+
+**Selesai kalau** setiap kasus diuji dengan kegagalan buatan dan hasilnya ditulis di [AIRFLOW.md](AIRFLOW.md).
